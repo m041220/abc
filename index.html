@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>lulu</title>
+    <!-- 引入Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    
+    <!-- 配置Tailwind自定义颜色 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#e63946',
+                        secondary: '#457b9d',
+                        accent: '#f1faee',
+                        dark: '#1d3557',
+                        light: '#f1faee'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <!-- 自定义工具类 -->
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .card-shadow {
+                box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            }
+            .menu-item-hover {
+                transition: transform 0.3s ease, box-shadow 0.3s ease;
+            }
+            .menu-item-hover:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            }
+        }
+    </style>
+</head>
+<body class="bg-accent min-h-screen">
+    <!-- 导航栏 -->
+    <header class="bg-dark text-white shadow-md">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold flex items-center">
+                <img src="2de76ee5934604a7797545fc95420898.png" alt="璐璐小厨房" class="w-12 h-11 mr-2">璐璐专属小厨房
+            </h1>
+            <div class="flex items-center">
+                <button id="cartBtn" class="relative bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-full flex items-center transition duration-300">
+                    <i class="fa fa-shopping-cart mr-2"></i>
+                    车
+                    <span id="cartCount" class="absolute -top-2 -right-2 bg-secondary text-white text-xs w-5 h-5 flex items-center justify-center rounded-full">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="container mx-auto px-4 py-8">
+        <!-- 分类导航 -->
+        <div class="mb-8 overflow-x-auto">
+            <div class="flex space-x-4 pb-2 min-w-max">
+                <button class="category-btn bg-primary text-white px-6 py-2 rounded-full text-sm font-medium" data-category="all">全部菜品</button>
+                <button class="category-btn bg-white text-dark px-6 py-2 rounded-full text-sm font-medium hover:bg-gray-100 transition" data-category="meat">肉类</button>
+                <button class="category-btn bg-white text-dark px-6 py-2 rounded-full text-sm font-medium hover:bg-gray-100 transition" data-category="vegetable">素菜</button>
+                <button class="category-btn bg-white text-dark px-6 py-2 rounded-full text-sm font-medium hover:bg-gray-100 transition" data-category="soup">汤品</button>
+                <button class="category-btn bg-white text-dark px-6 py-2 rounded-full text-sm font-medium hover:bg-gray-100 transition" data-category="drink">饮品</button>
+            </div>
+        </div>
+
+        <!-- 菜品列表 -->
+        <h2 class="text-xl font-bold mb-6 text-dark">菜品列表</h2>
+        <div id="menuItems" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            <!-- 菜品将通过JavaScript动态生成 -->
+        </div>
+    </main>
+
+    <!-- 购物车侧边栏 -->
+    <div id="cartSidebar" class="fixed top-0 right-0 h-full w-full sm:w-96 bg-white shadow-2xl transform translate-x-full transition-transform duration-300 z-50">
+        <div class="h-full flex flex-col">
+            <div class="p-4 border-b flex justify-between items-center">
+                <h2 class="text-xl font-bold text-dark">
+                    <i class="fa fa-shopping-cart mr-2"></i>我的订单
+                </h2>
+                <button id="closeCart" class="text-gray-500 hover:text-gray-800">
+                    <i class="fa fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <div id="cartItems" class="flex-grow overflow-y-auto p-4">
+                <div class="text-center text-gray-500 py-10">
+                    <i class="fa fa-shopping-basket text-4xl mb-2"></i>
+                    <p>购物车是空的</p>
+                    <p class="text-sm mt-1">快去添加美味菜品吧</p>
+                </div>
+            </div>
+            
+            <div class="p-4 border-t">
+                <div class="flex justify-between mb-4">
+                    <span class="font-medium">总计:</span>
+                    <span id="totalPrice" class="font-bold text-primary text-xl">¥0.00</span>
+                </div>
+                <button id="submitOrder" class="w-full bg-primary hover:bg-primary/90 text-white py-3 rounded-lg font-medium transition disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                    提交订单
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 遮罩层 -->
+    <div id="overlay" class="fixed inset-0 bg-black bg-opacity-50 z-40 hidden transition-opacity duration-300"></div>
+
+    <!-- 订单成功弹窗 -->
+    <div id="successModal" class="fixed inset-0 z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4 shadow-2xl transform transition-all">
+            <div class="text-center">
+                <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fa fa-check text-2xl text-green-500"></i>
+                </div>
+                <h3 class="text-xl font-bold mb-2">订单提交成功！</h3>
+                <p class="text-gray-600 mb-6">您的餐品正在准备中，请耐心等待</p>
+                <button id="closeModal" class="bg-primary hover:bg-primary/90 text-white px-6 py-2 rounded-lg font-medium transition">
+                    确定
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 菜品数据
+        const menuItems = [
+            { id: 1, name: "宫保鸡丁", price: 3, image: "https://picsum.photos/seed/dish1/300/200", category: "meat", description: "传统川菜，鸡肉鲜嫩，花生酥脆" },
+            { id: 2, name: "鱼香肉丝", price: 3, image: "https://picsum.photos/seed/dish2/300/200", category: "meat", description: "酸甜可口，经典下饭菜" },
+            { id: 3, name: "麻婆豆腐", price: 2, image: "https://picsum.photos/seed/dish3/300/200", category: "vegetable", description: "麻辣鲜香，豆腐嫩滑" },
+            { id: 4, name: "清炒时蔬", price: 2, image: "https://picsum.photos/seed/dish4/300/200", category: "vegetable", description: "新鲜蔬菜，清淡爽口" },
+            { id: 5, name: "番茄鸡蛋汤", price: 1, image: "https://picsum.photos/seed/dish5/300/200", category: "soup", description: "家常汤品，酸甜开胃" },
+            { id: 6, name: "酸辣汤", price: 2, image: "https://picsum.photos/seed/dish6/300/200", category: "soup", description: "酸辣适中，冬季暖身" },
+            { id: 7, name: "可乐", price: 8, image: "https://picsum.photos/seed/dish7/300/200", category: "drink", description: "冰镇可乐，清爽解渴" },
+            { id: 8, name: "果汁拼盘", price: 2,image: "https://picsum.photos/seed/dish8/300/200", category: "drink", description: "多种鲜榨果汁组合" }
+        ];
+
+        // 购物车数据
+        let cart = [];
+
+        // DOM元素
+        const menuContainer = document.getElementById('menuItems');
+        const cartBtn = document.getElementById('cartBtn');
+        const closeCart = document.getElementById('closeCart');
+        const cartSidebar = document.getElementById('cartSidebar');
+        const overlay = document.getElementById('overlay');
+        const cartItems = document.getElementById('cartItems');
+        const cartCount = document.getElementById('cartCount');
+        const totalPrice = document.getElementById('totalPrice');
+        const submitOrder = document.getElementById('submitOrder');
+        const successModal = document.getElementById('successModal');
+        const closeModal = document.getElementById('closeModal');
+        const categoryBtns = document.querySelectorAll('.category-btn');
+
+        // 初始化页面
+        function init() {
+            renderMenuItems();
+            updateCart();
+            setupEventListeners();
+        }
+
+        // 渲染菜品列表
+        function renderMenuItems(category = 'all') {
+            menuContainer.innerHTML = '';
+            
+            const filteredItems = category === 'all' 
+                ? menuItems 
+                : menuItems.filter(item => item.category === category);
+            
+            filteredItems.forEach(item => {
+                const isInCart = cart.some(cartItem => cartItem.id === item.id);
+                const itemCount = isInCart ? cart.find(cartItem => cartItem.id === item.id).quantity : 0;
+                
+                const menuItem = document.createElement('div');
+                menuItem.className = 'bg-white rounded-lg overflow-hidden card-shadow menu-item-hover';
+                menuItem.setAttribute('data-category', item.category);
+                
+                menuItem.innerHTML = `
+                    <div class="relative">
+                        <img src="${item.image}" alt="${item.name}" class="w-full h-48 object-cover">
+                        <span class="absolute top-2 right-2 bg-primary text-white text-sm px-2 py-1 rounded">
+                            ¥${item.price}
+                        </span>
+                    </div>
+                    <div class="p-4">
+                        <h3 class="font-bold text-lg mb-1">${item.name}</h3>
+                        <p class="text-gray-600 text-sm mb-3 line-clamp-2">${item.description}</p>
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center ${isInCart ? '' : 'hidden'}" id="countContainer-${item.id}">
+                                <button class="decrease-btn bg-gray-100 hover:bg-gray-200 w-7 h-7 rounded-full flex items-center justify-center" data-id="${item.id}">
+                                    <i class="fa fa-minus text-sm"></i>
+                                </button>
+                                <span class="mx-2 text-gray-800" id="count-${item.id}">${itemCount}</span>
+                                <button class="increase-btn bg-gray-100 hover:bg-gray-200 w-7 h-7 rounded-full flex items-center justify-center" data-id="${item.id}">
+                                    <i class="fa fa-plus text-sm"></i>
+                                </button>
+                            </div>
+                            <button class="add-to-cart-btn ${isInCart ? 'hidden' : ''} bg-primary hover:bg-primary/90 text-white px-3 py-1 rounded text-sm transition" data-id="${item.id}">
+                                <i class="fa fa-plus mr-1"></i> 加入购物车
+                            </button>
+                        </div>
+                    </div>
+                `;
+                
+                menuContainer.appendChild(menuItem);
+            });
+            
+            // 为新增的按钮添加事件监听
+            document.querySelectorAll('.add-to-cart-btn').forEach(btn => {
+                btn.addEventListener('click', addToCart);
+            });
+            
+            document.querySelectorAll('.increase-btn').forEach(btn => {
+                btn.addEventListener('click', increaseQuantity);
+            });
+            
+            document.querySelectorAll('.decrease-btn').forEach(btn => {
+                btn.addEventListener('click', decreaseQuantity);
+            });
+        }
+
+        // 添加到购物车
+        function addToCart(e) {
+            const id = parseInt(e.currentTarget.getAttribute('data-id'));
+            const item = menuItems.find(item => item.id === id);
+            
+            if (item) {
+                // 检查购物车中是否已有该商品
+                const existingItem = cart.find(cartItem => cartItem.id === id);
+                
+                if (existingItem) {
+                    existingItem.quantity += 1;
+                } else {
+                    cart.push({ ...item, quantity: 1 });
+                }
+                
+                // 更新UI
+                document.getElementById(`countContainer-${id}`).classList.remove('hidden');
+                document.getElementById(`count-${id}`).textContent = existingItem ? existingItem.quantity + 1 : 1;
+                e.currentTarget.classList.add('hidden');
+                
+                updateCart();
+                
+                // 添加动画效果
+                e.currentTarget.closest('.menu-item-hover').classList.add('scale-105');
+                setTimeout(() => {
+                    e.currentTarget.closest('.menu-item-hover').classList.remove('scale-105');
+                }, 300);
+            }
+        }
+
+        // 增加数量
+        function increaseQuantity(e) {
+            const id = parseInt(e.currentTarget.getAttribute('data-id'));
+            const item = cart.find(item => item.id === id);
+            
+            if (item) {
+                item.quantity += 1;
+                document.getElementById(`count-${id}`).textContent = item.quantity;
+                updateCart();
+            }
+        }
+
+        // 减少数量
+        function decreaseQuantity(e) {
+            const id = parseInt(e.currentTarget.getAttribute('data-id'));
+            const itemIndex = cart.findIndex(item => item.id === id);
+            
+            if (itemIndex !== -1) {
+                if (cart[itemIndex].quantity > 1) {
+                    cart[itemIndex].quantity -= 1;
+                    document.getElementById(`count-${id}`).textContent = cart[itemIndex].quantity;
+                } else {
+                    // 从购物车中移除
+                    cart.splice(itemIndex, 1);
+                    document.getElementById(`countContainer-${id}`).classList.add('hidden');
+                    document.querySelector(`.add-to-cart-btn[data-id="${id}"]`).classList.remove('hidden');
+                }
+                
+                updateCart();
+            }
+        }
+
+        // 更新购物车
+        function updateCart() {
+            // 更新购物车数量
+            const totalItems = cart.reduce((total, item) => total + item.quantity, 0);
+            cartCount.textContent = totalItems;
+            
+            // 更新购物车内容
+            if (cart.length === 0) {
+                cartItems.innerHTML = `
+                    <div class="text-center text-gray-500 py-10">
+                        <i class="fa fa-shopping-basket text-4xl mb-2"></i>
+                        <p>购物车是空的</p>
+                        <p class="text-sm mt-1">快去添加美味菜品吧</p>
+                    </div>
+                `;
+                submitOrder.disabled = true;
+            } else {
+                cartItems.innerHTML = '';
+                cart.forEach(item => {
+                    const cartItem = document.createElement('div');
+                    cartItem.className = 'flex justify-between items-center py-3 border-b last:border-0';
+                    
+                    cartItem.innerHTML = `
+                        <div class="flex items-center">
+                            <img src="${item.image}" alt="${item.name}" class="w-16 h-16 object-cover rounded mr-3">
+                            <div>
+                                <h4 class="font-medium">${item.name}</h4>
+                                <p class="text-primary font-medium">¥${item.price}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center">
+                            <button class="cart-decrease bg-gray-100 hover:bg-gray-200 w-6 h-6 rounded-full flex items-center justify-center text-sm" data-id="${item.id}">
+                                <i class="fa fa-minus"></i>
+                            </button>
+                            <span class="mx-2">${item.quantity}</span>
+                            <button class="cart-increase bg-gray-100 hover:bg-gray-200 w-6 h-6 rounded-full flex items-center justify-center text-sm" data-id="${item.id}">
+                                <i class="fa fa-plus"></i>
+                            </button>
+                        </div>
+                    `;
+                    
+                    cartItems.appendChild(cartItem);
+                });
+                
+                // 为购物车中的按钮添加事件监听
+                document.querySelectorAll('.cart-increase').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const id = parseInt(this.getAttribute('data-id'));
+                        increaseQuantity({ currentTarget: { getAttribute: () => id } });
+                    });
+                });
+                
+                document.querySelectorAll('.cart-decrease').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const id = parseInt(this.getAttribute('data-id'));
+                        decreaseQuantity({ currentTarget: { getAttribute: () => id } });
+                    });
+                });
+                
+                submitOrder.disabled = false;
+            }
+            
+            // 更新总价
+            const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            totalPrice.textContent = `¥${total.toFixed(2)}`;
+        }
+
+        // 提交订单
+        function submitOrderFunc() {
+            if (cart.length === 0) return;
+            
+            // 显示成功弹窗
+            successModal.classList.remove('hidden');
+            
+            // 清空购物车
+            cart = [];
+            updateCart();
+            renderMenuItems();
+        }
+
+        // 设置事件监听器
+        function setupEventListeners() {
+            // 购物车侧边栏控制
+            cartBtn.addEventListener('click', () => {
+                cartSidebar.classList.remove('translate-x-full');
+                overlay.classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
+            });
+            
+            closeCart.addEventListener('click', closeCartSidebar);
+            overlay.addEventListener('click', closeCartSidebar);
+            
+            // 订单提交
+            submitOrder.addEventListener('click', submitOrderFunc);
+            
+            // 关闭弹窗
+            closeModal.addEventListener('click', () => {
+                successModal.classList.add('hidden');
+            });
+            
+            // 分类筛选
+            categoryBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    // 更新按钮样式
+                    categoryBtns.forEach(b => {
+                        b.classList.remove('bg-primary', 'text-white');
+                        b.classList.add('bg-white', 'text-dark', 'hover:bg-gray-100');
+                    });
+                    
+                    this.classList.remove('bg-white', 'text-dark', 'hover:bg-gray-100');
+                    this.classList.add('bg-primary', 'text-white');
+                    
+                    // 筛选菜品
+                    const category = this.getAttribute('data-category');
+                    renderMenuItems(category);
+                });
+            });
+        }
+
+        // 关闭购物车侧边栏
+        function closeCartSidebar() {
+            cartSidebar.classList.add('translate-x-full');
+            overlay.classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
